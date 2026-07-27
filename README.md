@@ -87,12 +87,32 @@ After a successful set up, you can use the startFlow method to initiate the logi
 You have to provide the viewController and define the success and onError callbacks which is called from this method.
 
 ```swift
-provider.startFlow(viewController: myViewController, additionalParameters: additionalParams) { accessToken, claims in
+provider.startFlow(viewController: myViewController) { accessToken, claims in
     // add success logic here
 } onError: { error in
     // handle error
 }
 ```
+
+### Ephemeral browser session (login)
+
+Pass `prefersEphemeralWebBrowserSession: true` to open an ephemeral browser session for login.  
+An ephemeral session does not share cookies or browsing data with the system browser or other sessions, so the iOS *"Sign in with …"* sharing prompt is not shown.
+
+> **Side-effect**: SSO stops working when this flag is `true`, because there is no shared cookie store between sessions.
+
+```swift
+provider.startFlow(
+    viewController: myViewController,
+    prefersEphemeralWebBrowserSession: true
+) { accessToken, claims in
+    // add success logic here
+} onError: { error in
+    // handle error
+}
+```
+
+The default value is `false` (shared session, SSO-compatible).
 
 ## Get access token
 
@@ -137,6 +157,23 @@ provider.logout(viewController: myViewController) { error in
     // add success logic and handle error if presents
 }
 ```
+
+### Ephemeral browser session (logout)
+
+The same `prefersEphemeralWebBrowserSession` flag is available on `logout`. When set to `true`, the browser-based end-session flow also uses an ephemeral session.
+
+> **Side-effect**: SSO stops working when this flag is `true`.
+
+```swift
+provider.logout(
+    viewController: myViewController,
+    prefersEphemeralWebBrowserSession: true
+) { error in
+    // add success logic and handle error if presents
+}
+```
+
+The default value is `false`.
 
 ## Checking authState is authenticated
 

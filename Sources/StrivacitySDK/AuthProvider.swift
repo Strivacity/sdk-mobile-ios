@@ -155,10 +155,15 @@ public class AuthProvider {
     ///
     /// - Parameters:
     ///     - viewController: ViewController instance for the application
+    ///     - prefersEphemeralWebBrowserSession: When `true`, the browser session does not share cookies or
+    ///       browsing data with the system browser, so the iOS *"Sign in with …"* prompt is suppressed.
+    ///       **Side-effect**: SSO stops working when this is `true`. Defaults to `false`.
+    ///     - refreshTokenAdditionalParameters: Additional parameters for the token refresh request
     ///     - success: this is called to pass access token and claims in a success result
     ///     - onError: this is called to pass error in a failure result
     public func startFlow(
         viewController: UIViewController,
+        prefersEphemeralWebBrowserSession: Bool = false,
         refreshTokenAdditionalParameters: [String: String] = [:],
         success: @escaping (String?, [AnyHashable: Any]?) -> Void,
         onError failure: @escaping (Error) -> Void
@@ -226,7 +231,7 @@ public class AuthProvider {
                         )
                     } else {
                         self.log("not authenticated")
-                        if let userAgent = OIDExternalUserAgentIOS(presenting: viewController) {
+                        if let userAgent = OIDExternalUserAgentIOS(presenting: viewController, prefersEphemeralSession: prefersEphemeralWebBrowserSession) {
                             self.log("user agent created successfully")
                             self.currentAuthorizationFlow = OIDAuthState.authState(
                                 byPresenting: request,
@@ -382,9 +387,12 @@ public class AuthProvider {
     ///
     /// - Parameters:
     ///     - viewController: ViewController instance for the application
+    ///     - prefersEphemeralWebBrowserSession: When `true`, the end-session browser flow does not share cookies
+    ///       or browsing data with the system browser. **Side-effect**: SSO stops working when this is `true`.
+    ///       Defaults to `false`.
     ///     - callback: this will be called after a logout (it can be successful or not). If any error happens, the
     /// error is returned in the parameter.
-    public func logout(viewController: UIViewController, finished callback: @escaping (Error?) -> Void) {
+    public func logout(viewController: UIViewController, prefersEphemeralWebBrowserSession: Bool = false, finished callback: @escaping (Error?) -> Void) {
         log("logout called")
         guard let config = authStateManager.getCurrentState()?.getConfiguration() else {
             log("config is nil")
@@ -404,7 +412,7 @@ public class AuthProvider {
                 additionalParameters: nil
             )
 
-            if let userAgent = OIDExternalUserAgentIOS(presenting: viewController) {
+            if let userAgent = OIDExternalUserAgentIOS(presenting: viewController, prefersEphemeralSession: prefersEphemeralWebBrowserSession) {
                 log("user agent created successfully")
                 currentAuthorizationFlow =
                     OIDAuthorizationService.present(endSessionRequest, externalUserAgent: userAgent) { _, _ in
