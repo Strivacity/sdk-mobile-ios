@@ -79,6 +79,8 @@ provider
     .withUiLocales()                    // for defining ui locales
     .withPrompts()                      // for defining prompts
     .withPostLogoutUri()                // for defining redirect uri after logout
+    .withAudiences()                    // for defining custom audiences
+    .withResources()                    // for defining resource indicators (RFC 8707)
 ```
 
 ## Starting the flow
