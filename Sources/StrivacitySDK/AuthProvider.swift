@@ -17,6 +17,7 @@ public class AuthProvider {
     private var prompts: Set<String>?
     private var postLogoutUri: URL?
     private var audiences: Set<String>?
+    private var resources: Set<String>?
 
     private var authStateManager: AuthStateManager
 
@@ -146,6 +147,11 @@ public class AuthProvider {
         return self
     }
 
+    public func withResources(_ resources: Set<String>) -> AuthProvider {
+        self.resources = resources
+        return self
+    }
+
     /// Using this method you can perform a PKCE Authorization Code flow with token exchange.
     /// In the case of a successful login, the success callback is called returning the accessToken and claims.
     /// If there is any error, the onError callback is called. If an authenticated state is found, then it returns the
@@ -210,14 +216,38 @@ public class AuthProvider {
                 additionalParams["audience"] = audiences.joined(separator: " ")
             }
 
-            let request = OIDAuthorizationRequest(
-                configuration: config,
-                clientId: self.clientId,
-                scopes: Array(self.DEFAULT_SCOPES.union(self.scopes ?? Set())),
-                redirectURL: self.redirectUri,
-                responseType: OIDResponseTypeCode,
-                additionalParameters: additionalParams
-            )
+            let scopes = Array(self.DEFAULT_SCOPES.union(self.scopes ?? Set()))
+            let request: OIDAuthorizationRequest
+            if let resources = self.resources?.map({ resource in
+                resource.trimmingCharacters(in: .whitespacesAndNewlines)
+            }).filter({ resource in !resource.isEmpty }).nilIfEmpty {
+                let resourceRequest = ResourceIndicatorAuthorizationRequest(
+                    configuration: config,
+                    clientId: self.clientId,
+                    scopes: scopes,
+                    redirectURL: self.redirectUri,
+                    responseType: OIDResponseTypeCode,
+                    additionalParameters: additionalParams
+                )
+                resourceRequest.resources = resources
+
+                guard resourceRequest.buildAuthorizationRequestURL() != nil else {
+                    self.log("failed to build authorization request URL with resources")
+                    failure(CustomError.invalidResource)
+                    return
+                }
+
+                request = resourceRequest
+            } else {
+                request = OIDAuthorizationRequest(
+                    configuration: config,
+                    clientId: self.clientId,
+                    scopes: scopes,
+                    redirectURL: self.redirectUri,
+                    responseType: OIDResponseTypeCode,
+                    additionalParameters: additionalParams
+                )
+            }
 
             self.log("check authenticated")
             self
@@ -531,6 +561,7 @@ enum CustomError: Error {
     case userAgent
     case stateMissing
     case appDelegate
+    case invalidResource
 }
 
 extension CustomError: LocalizedError {
@@ -544,6 +575,11 @@ extension CustomError: LocalizedError {
             return NSLocalizedString("You have to perform a login before use this", comment: "Custom error")
         case .appDelegate:
             return NSLocalizedString("Error accessing AppDelegate", comment: "Custom error")
+        case .invalidResource:
+            return NSLocalizedString(
+                "Failed to build the authorization request URL with the given resources",
+                comment: "Custom error"
+            )
         }
     }
 }
@@ -553,5 +589,27 @@ extension Array {
         get {
             return isEmpty ? nil : self
         }
+    }
+}
+
+class ResourceIndicatorAuthorizationRequest: OIDAuthorizationRequest {
+    var resources: [String] = []
+
+    override class var supportsSecureCoding: Bool {
+        true
+    }
+
+    func buildAuthorizationRequestURL() -> URL? {
+        let url = super.authorizationRequestURL()
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+        let resourceItems = resources.map { URLQueryItem(name: "resource", value: $0) }
+        components.queryItems = (components.queryItems ?? []) + resourceItems
+        return components.url
+    }
+
+    override func authorizationRequestURL() -> URL {
+        buildAuthorizationRequestURL() ?? super.authorizationRequestURL()
     }
 }
