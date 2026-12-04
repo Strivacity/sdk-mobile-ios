@@ -46,6 +46,43 @@ class ViewController: UIViewController {
             }
     }
 
+    /// Logs in, then runs a step-up. AccessToken shows the stored access token if the step-up left the expected state
+    /// behind, Error shows the step-up result.
+    @IBAction func startFlowStepUp() {
+        let provider = createProvider(issuer: DOMAIN_URL, redirectURL: REDIRECT_URL)
+        provider.startFlow(viewController: self) { accessToken, _ in
+            provider.startFlow(viewController: self, skipAuthenticationCheck: true) { stepUpAccessToken, claims in
+                provider.getAccessToken { storedAccessToken in
+                    // success: the new tokens replaced the old ones
+                    let replaced = stepUpAccessToken != accessToken && storedAccessToken == stepUpAccessToken
+                    self.accessTokenL.text = replaced ? storedAccessToken : self.NO_ACCESS_TOKEN
+                    self.claimsL.text = claims?.description
+                    self.errorL.text = self.NO_ERROR
+                } onError: { error in
+                    self.accessTokenL.text = self.NO_ACCESS_TOKEN
+                    self.claimsL.text = self.NO_CLAIMS
+                    self.errorL.text = error.localizedDescription
+                }
+            } onError: { stepUpError in
+                provider.getAccessToken { storedAccessToken in
+                    // failure: the existing session is untouched
+                    let preserved = storedAccessToken == accessToken
+                    self.accessTokenL.text = preserved ? storedAccessToken : self.NO_ACCESS_TOKEN
+                    self.claimsL.text = self.NO_CLAIMS
+                    self.errorL.text = stepUpError.localizedDescription
+                } onError: { error in
+                    self.accessTokenL.text = self.NO_ACCESS_TOKEN
+                    self.claimsL.text = self.NO_CLAIMS
+                    self.errorL.text = error.localizedDescription
+                }
+            }
+        } onError: { error in
+            self.accessTokenL.text = self.NO_ACCESS_TOKEN
+            self.claimsL.text = self.NO_CLAIMS
+            self.errorL.text = error.localizedDescription
+        }
+    }
+
     @IBAction func getAccessTokenSuccess() {
         let provider = createProvider(issuer: DOMAIN_URL, redirectURL: REDIRECT_URL)
         provider.startFlow(viewController: self) { _, _ in

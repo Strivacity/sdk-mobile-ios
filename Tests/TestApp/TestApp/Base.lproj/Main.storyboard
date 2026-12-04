@@ -67,6 +67,14 @@
                                                     <action selector="startFlowWrongDomain" destination="BYZ-38-t0r" eventType="primaryActionTriggered" id="ukK-eF-pK5"/>
                                                 </connections>
                                             </button>
+                                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Sx1-Up-Stp">
+                                                <rect key="frame" x="116.33333333333333" y="368.66666666666669" width="160.33333333333337" height="34.333333333333314"/>
+                                                <state key="normal" title="Button"/>
+                                                <buttonConfiguration key="configuration" style="plain" title="StartFlowStepUp"/>
+                                                <connections>
+                                                    <action selector="startFlowStepUp" destination="BYZ-38-t0r" eventType="primaryActionTriggered" id="Sx2-Up-Act"/>
+                                                </connections>
+                                            </button>
                                             <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" buttonType="system" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="1La-VA-YNw">
                                                 <rect key="frame" x="89.333333333333329" y="368.66666666666669" width="214.33333333333337" height="34.333333333333314"/>
                                                 <state key="normal" title="Button"/>

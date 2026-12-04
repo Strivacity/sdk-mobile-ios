@@ -35,6 +35,22 @@ final class TestAppUITests: XCTestCase {
         )
     }
 
+    func testStartFlowStepUpSuccess() throws {
+        tapOnButton("StartFlowStepUp")
+        tapContinueOnSignInPrompt()  // step-up session, the monitor handled the login one
+        expectNonEmptyAccessToken()  // the new tokens replaced the old ones
+        expectNonEmptyClaims()
+        expectEmptyError()
+    }
+
+    func testStartFlowStepUpCancelled() throws {
+        tapOnButton("StartFlowStepUp")
+        tapCancelOnSignInPrompt()  // step-up session, the monitor handled the login one
+        expectNonEmptyAccessToken()  // the existing session is untouched
+        expectEmptyClaims()
+        expectFor(regex: ".*org.openid.appauth.general error -3.*", labelId: "Error")
+    }
+
     func testGetAccessTokenSuccess() throws {
         tapOnButton("GetAccessTokenSuccess")
         expectNonEmptyAccessToken()
@@ -125,6 +141,20 @@ final class TestAppUITests: XCTestCase {
             return
         }
         continueButton.tap()
+    }
+
+    /// Taps "Cancel" on the same system prompt as `tapContinueOnSignInPrompt`.
+    private func tapCancelOnSignInPrompt(timeout: TimeInterval = 10) {
+        let cancelButton = XCUIApplication(
+            bundleIdentifier: "com.apple.springboard"
+        ).buttons["Cancel"]
+        guard cancelButton.waitForExistence(timeout: timeout) else {
+            XCTFail(
+                "The sign-in prompt did not appear within \(timeout) seconds"
+            )
+            return
+        }
+        cancelButton.tap()
     }
 
     private func expectNonEmptyAccessToken() {
