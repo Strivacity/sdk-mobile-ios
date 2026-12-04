@@ -72,6 +72,7 @@ final class TestAppUITests: XCTestCase {
 
     func testLogoutSuccess() throws {
         tapOnButton("LogoutSuccess")
+        tapContinueOnSignInPrompt()  // logout session, the monitor handled the login one
         expectEmptyAccessToken()
         expectEmptyClaims()
         expectEmptyError()
@@ -109,6 +110,21 @@ final class TestAppUITests: XCTestCase {
         if tapOnApp {
             app.tap()
         }
+    }
+
+    /// Taps "Continue" on the system "Wants to Use ... to Sign In" prompt that every web authentication session
+    /// (login and logout alike) shows.
+    private func tapContinueOnSignInPrompt(timeout: TimeInterval = 10) {
+        let continueButton = XCUIApplication(
+            bundleIdentifier: "com.apple.springboard"
+        ).buttons["Continue"]
+        guard continueButton.waitForExistence(timeout: timeout) else {
+            XCTFail(
+                "The sign-in prompt did not appear within \(timeout) seconds"
+            )
+            return
+        }
+        continueButton.tap()
     }
 
     private func expectNonEmptyAccessToken() {
