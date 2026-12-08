@@ -7,6 +7,7 @@ class UIController: ObservableObject {
     @Published var claims: [AnyHashable: Any]?
     @Published var additionalParams: [String: Any]?
     @Published var isAuthenticated = false
+    @Published var isStepUpInProgress = false
 
     let appDelegate: AppDelegate
 
@@ -34,6 +35,27 @@ class UIController: ObservableObject {
             self.accessToken = nil
             self.claims = nil
         }
+    }
+
+    func triggerStepUp(viewController: UIViewController) {
+        isStepUpInProgress = true
+        appDelegate.provider
+            .withPrompts(["login"])
+            .startFlow(
+                viewController: viewController,
+                skipAuthenticationCheck: true
+            ) { accessToken, claims in
+                print("step up success")
+                self.isStepUpInProgress = false
+                self.errorText = nil
+                self.accessToken = accessToken
+                self.claims = claims
+            } onError: { error in
+                print("step up error")
+                // the previous session is still valid, so the user stays authenticated
+                self.isStepUpInProgress = false
+                self.errorText = error.localizedDescription
+            }
     }
 
     func getAccessToken(additionalParams: [String: String] = [:]) {

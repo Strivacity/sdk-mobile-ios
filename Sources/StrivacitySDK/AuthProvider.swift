@@ -153,6 +153,29 @@ public class AuthProvider {
     }
 
     /// Using this method you can perform a PKCE Authorization Code flow with token exchange.
+    /// If an authenticated state is found, it returns the accessToken and claims without opening the login page.
+    ///
+    /// This is equivalent to calling
+    /// ``startFlow(viewController:prefersEphemeralWebBrowserSession:refreshTokenAdditionalParameters:skipAuthenticationCheck:success:onError:)``
+    /// with `skipAuthenticationCheck` set to `false`.
+    public func startFlow(
+        viewController: UIViewController,
+        prefersEphemeralWebBrowserSession: Bool = false,
+        refreshTokenAdditionalParameters: [String: String] = [:],
+        success: @escaping (String?, [AnyHashable: Any]?) -> Void,
+        onError failure: @escaping (Error) -> Void
+    ) {
+        startFlow(
+            viewController: viewController,
+            prefersEphemeralWebBrowserSession: prefersEphemeralWebBrowserSession,
+            refreshTokenAdditionalParameters: refreshTokenAdditionalParameters,
+            skipAuthenticationCheck: false,
+            success: success,
+            onError: failure
+        )
+    }
+
+    /// Using this method you can perform a PKCE Authorization Code flow with token exchange.
     /// In the case of a successful login, the success callback is called returning the accessToken and claims.
     /// If there is any error, the onError callback is called. If an authenticated state is found, then it returns the
     /// accessToken and claims without opening the login page in a browser.
@@ -164,17 +187,27 @@ public class AuthProvider {
     ///     - prefersEphemeralWebBrowserSession: When `true`, the browser session does not share cookies or
     ///       browsing data with the system browser, so the iOS *"Sign in with …"* prompt is suppressed.
     ///       **Side-effect**: SSO stops working when this is `true`. Defaults to `false`.
-    ///     - refreshTokenAdditionalParameters: Additional parameters for the token refresh request
+    ///     - refreshTokenAdditionalParameters: Additional parameters for the token refresh request. Ignored when
+    ///       `skipAuthenticationCheck` is `true`, because no token refresh is attempted.
+    ///     - skipAuthenticationCheck: When `true`, the authenticated state check is skipped and the login page is always
+    ///       opened in a browser, even if an authenticated state is found. Use it for StepUp authentication together
+    ///       with ``withAcrValues(_:)`` and ``withLoginHint(_:)``. On success, the new tokens replace the stored ones.
+    ///       On failure or cancellation, the stored state is left untouched.
     ///     - success: this is called to pass access token and claims in a success result
     ///     - onError: this is called to pass error in a failure result
     public func startFlow(
         viewController: UIViewController,
         prefersEphemeralWebBrowserSession: Bool = false,
         refreshTokenAdditionalParameters: [String: String] = [:],
+        skipAuthenticationCheck: Bool,
         success: @escaping (String?, [AnyHashable: Any]?) -> Void,
         onError failure: @escaping (Error) -> Void
     ) {
         log("startFlow called")
+
+        let authenticationCheck: ([String: String], @escaping (Bool) -> Void) -> Void =
+            skipAuthenticationCheck ? AuthProvider.alwaysUnauthenticated : self.checkAuthenticated
+
         OIDAuthorizationService.discoverConfiguration(forIssuer: issuer) { configuration, error in
             self.log("discoverConfiguration finished")
             guard let config = configuration else {
@@ -250,8 +283,7 @@ public class AuthProvider {
             }
 
             self.log("check authenticated")
-            self
-                .checkAuthenticated(refreshTokenAdditionalParameters: refreshTokenAdditionalParameters) { isAuthenticated in
+            authenticationCheck(refreshTokenAdditionalParameters) { isAuthenticated in
                     self.log("check authenticated finished")
                     if isAuthenticated {
                         self.log("authenticated")
@@ -491,6 +523,15 @@ public class AuthProvider {
                 callback(false)
             }
         }, additionalRefreshParameters: refreshTokenAdditionalParameters)
+    }
+
+    /// Used instead of ``checkAuthenticated(refreshTokenAdditionalParameters:isAuthenticated:)`` when the
+    /// authentication check is skipped: it always reports an unauthenticated state.
+    private static func alwaysUnauthenticated(
+        _ refreshTokenAdditionalParameters: [String: String],
+        _ callback: @escaping (Bool) -> Void
+    ) {
+        callback(false)
     }
 
     /// With this method you can get the last token response additional parameters. This can be

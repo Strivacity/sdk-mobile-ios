@@ -122,6 +122,10 @@ struct MainView: View {
             }
             Spacer()
             VStack(spacing: 10) {
+                Button("Trigger step up") {
+                    controller.triggerStepUp(viewController: getViewController())
+                }
+                .disabled(controller.isStepUpInProgress)
                 Button("Get Access Token and additional params") {
                     controller.getAccessToken(additionalParams: [
                         "customKey": "customValue"

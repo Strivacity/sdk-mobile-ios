@@ -54,6 +54,8 @@ Strivacity SDK for iOS provides the possibility to build an application which ca
 You can define your own storage logic using the [Storage](https://github.com/Strivacity/sdk-mobile-ios/blob/main/Sources/StrivacitySDK/Storage.swift) interface.  
 Refresh token can be used to refresh the auth state instead of running authentication again.
 
+> **NOTE:** The SDK does not synchronize concurrent operations. It is the application's responsibility to guard against invoking SDK operations concurrently.
+
 ## Initialize AuthProvider
 
 First, you must call the AuthProvider create method to create an instance:
@@ -115,6 +117,29 @@ provider.startFlow(
 ```
 
 The default value is `false` (shared session, SSO-compatible).
+
+### StepUp authentication
+
+By default, `startFlow` returns the current tokens without opening the login page if the stored auth state is already authenticated.  
+To start a StepUp authentication for an already authenticated user, pass `skipAuthenticationCheck: true` to `startFlow`. The authentication check is skipped and the login page is always opened. Optionally, define the requested `acr_values` and the `login_hint` on the provider as a convenience; neither is required.
+
+```swift
+provider
+    .withAcrValues("your-acr-value")
+    .withLoginHint("user@example.com")
+    .startFlow(
+        viewController: myViewController,
+        skipAuthenticationCheck: true
+    ) { accessToken, claims in
+        // the new tokens replaced the old ones
+    } onError: { error in
+        // handle error
+    }
+```
+
+On success, the new id, access and refresh tokens replace the old ones in the storage.  
+If the flow fails or the user cancels it, the error is passed to `onError` and the stored auth state is left untouched, so the user stays authenticated with the previous tokens.  
+`refreshTokenAdditionalParameters` is ignored when `skipAuthenticationCheck` is `true`, because no token refresh is attempted.
 
 ## Get access token
 

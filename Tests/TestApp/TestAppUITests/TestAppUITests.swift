@@ -35,6 +35,22 @@ final class TestAppUITests: XCTestCase {
         )
     }
 
+    func testStartFlowStepUpSuccess() throws {
+        tapOnButton("StartFlowStepUp")
+        tapContinueOnSignInPrompt()  // step-up session, the monitor handled the login one
+        expectNonEmptyAccessToken()  // the new tokens replaced the old ones
+        expectNonEmptyClaims()
+        expectEmptyError()
+    }
+
+    func testStartFlowStepUpCancelled() throws {
+        tapOnButton("StartFlowStepUp")
+        tapCancelOnSignInPrompt()  // step-up session, the monitor handled the login one
+        expectNonEmptyAccessToken()  // the existing session is untouched
+        expectEmptyClaims()
+        expectFor(regex: ".*org.openid.appauth.general error -3.*", labelId: "Error")
+    }
+
     func testGetAccessTokenSuccess() throws {
         tapOnButton("GetAccessTokenSuccess")
         expectNonEmptyAccessToken()
@@ -72,6 +88,7 @@ final class TestAppUITests: XCTestCase {
 
     func testLogoutSuccess() throws {
         tapOnButton("LogoutSuccess")
+        tapContinueOnSignInPrompt()  // logout session, the monitor handled the login one
         expectEmptyAccessToken()
         expectEmptyClaims()
         expectEmptyError()
@@ -109,6 +126,35 @@ final class TestAppUITests: XCTestCase {
         if tapOnApp {
             app.tap()
         }
+    }
+
+    /// Taps "Continue" on the system "Wants to Use ... to Sign In" prompt that every web authentication session
+    /// (login and logout alike) shows.
+    private func tapContinueOnSignInPrompt(timeout: TimeInterval = 10) {
+        let continueButton = XCUIApplication(
+            bundleIdentifier: "com.apple.springboard"
+        ).buttons["Continue"]
+        guard continueButton.waitForExistence(timeout: timeout) else {
+            XCTFail(
+                "The sign-in prompt did not appear within \(timeout) seconds"
+            )
+            return
+        }
+        continueButton.tap()
+    }
+
+    /// Taps "Cancel" on the same system prompt as `tapContinueOnSignInPrompt`.
+    private func tapCancelOnSignInPrompt(timeout: TimeInterval = 10) {
+        let cancelButton = XCUIApplication(
+            bundleIdentifier: "com.apple.springboard"
+        ).buttons["Cancel"]
+        guard cancelButton.waitForExistence(timeout: timeout) else {
+            XCTFail(
+                "The sign-in prompt did not appear within \(timeout) seconds"
+            )
+            return
+        }
+        cancelButton.tap()
     }
 
     private func expectNonEmptyAccessToken() {
