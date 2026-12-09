@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		1C49918F2A4EFB8500D293C6 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C49918E2A4EFB8500D293C6 /* AppDelegate.swift */; };
+		1C4991D12A4EFB8500D293C6 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C4991D02A4EFB8500D293C6 /* SceneDelegate.swift */; };
 		1C4991932A4EFB8500D293C6 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C4991922A4EFB8500D293C6 /* ViewController.swift */; };
 		1C4991962A4EFB8500D293C6 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 1C4991942A4EFB8500D293C6 /* Main.storyboard */; };
 		1C4991982A4EFB8600D293C6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1C4991972A4EFB8600D293C6 /* Assets.xcassets */; };
@@ -31,6 +32,7 @@
 /* Begin PBXFileReference section */
 		1C49918B2A4EFB8500D293C6 /* TestApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TestApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1C49918E2A4EFB8500D293C6 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		1C4991D02A4EFB8500D293C6 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		1C4991922A4EFB8500D293C6 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
 		1C4991952A4EFB8500D293C6 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		1C4991972A4EFB8600D293C6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -86,6 +88,7 @@
 			isa = PBXGroup;
 			children = (
 				1C49918E2A4EFB8500D293C6 /* AppDelegate.swift */,
+				1C4991D02A4EFB8500D293C6 /* SceneDelegate.swift */,
 				1C4991922A4EFB8500D293C6 /* ViewController.swift */,
 				1C4991942A4EFB8500D293C6 /* Main.storyboard */,
 				1C4991972A4EFB8600D293C6 /* Assets.xcassets */,
@@ -228,6 +231,7 @@
 			files = (
 				1C4991932A4EFB8500D293C6 /* ViewController.swift in Sources */,
 				1C49918F2A4EFB8500D293C6 /* AppDelegate.swift in Sources */,
+				1C4991D12A4EFB8500D293C6 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -394,7 +398,6 @@
 				INFOPLIST_FILE = TestApp/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -422,7 +425,6 @@
 				INFOPLIST_FILE = TestApp/Info.plist;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
