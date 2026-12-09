@@ -34,12 +34,4 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         .withScopes(["profile", "email"])
         .withPostLogoutUri(postLogoutUrl)
     }
-
-    func application(
-        _: UIApplication,
-        open url: URL,
-        options _: [UIApplication.OpenURLOptionsKey: Any] = [:]
-    ) -> Bool {
-        provider.resumeExternalUserAgentFlow(url: url)
-    }
 }
