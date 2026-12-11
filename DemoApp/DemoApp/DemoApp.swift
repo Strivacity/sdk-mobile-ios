@@ -8,6 +8,9 @@ struct DemoApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(controller: UIController(appDelegate: appDelegate))
+                .onOpenURL { url in
+                    _ = appDelegate.provider.resumeExternalUserAgentFlow(url: url)
+                }
         }
     }
 }

@@ -8,15 +8,6 @@ final class TestAppUITests: XCTestCase {
 
         app = XCUIApplication()
         app.launch()
-
-        addUIInterruptionMonitor(withDescription: "permission handler") { permission in
-            let continueButton = permission.buttons["Continue"]
-            if continueButton.exists {
-                continueButton.tap()
-                return true
-            }
-            return false
-        }
     }
 
     func testStartFlowSuccess() throws {
@@ -27,7 +18,7 @@ final class TestAppUITests: XCTestCase {
     }
 
     func testStartFlowWrongDomain() throws {
-        tapOnButton("StartFlowWrongDomain", tapOnApp: false)
+        tapOnButton("StartFlowWrongDomain", opensSignInPrompt: false)
         expectEmptyAccessToken()
         expectEmptyClaims()
         expectNonEmptyError(
@@ -37,7 +28,7 @@ final class TestAppUITests: XCTestCase {
 
     func testStartFlowStepUpSuccess() throws {
         tapOnButton("StartFlowStepUp")
-        tapContinueOnSignInPrompt()  // step-up session, the monitor handled the login one
+        tapContinueOnSignInPrompt()  // step-up session, tapOnButton handled the login one
         expectNonEmptyAccessToken()  // the new tokens replaced the old ones
         expectNonEmptyClaims()
         expectEmptyError()
@@ -45,7 +36,7 @@ final class TestAppUITests: XCTestCase {
 
     func testStartFlowStepUpCancelled() throws {
         tapOnButton("StartFlowStepUp")
-        tapCancelOnSignInPrompt()  // step-up session, the monitor handled the login one
+        tapCancelOnSignInPrompt()  // step-up session, tapOnButton handled the login one
         expectNonEmptyAccessToken()  // the existing session is untouched
         expectEmptyClaims()
         expectFor(regex: ".*org.openid.appauth.general error -3.*", labelId: "Error")
@@ -66,7 +57,7 @@ final class TestAppUITests: XCTestCase {
     }
 
     func testGetAccessTokenReturnsError() throws {
-        tapOnButton("GetAccessTokenReturnsError", tapOnApp: false)
+        tapOnButton("GetAccessTokenReturnsError", opensSignInPrompt: false)
         expectEmptyAccessToken()
         expectEmptyClaims()
         expectNonEmptyError(msg: "You have to perform a login before use this")
@@ -80,7 +71,7 @@ final class TestAppUITests: XCTestCase {
     }
 
     func testGetLastRetrievedClaimsNull() throws {
-        tapOnButton("GetLastRetrievedClaimsNull", tapOnApp: false)
+        tapOnButton("GetLastRetrievedClaimsNull", opensSignInPrompt: false)
         expectEmptyAccessToken()
         expectEmptyClaims()
         expectEmptyError()
@@ -88,14 +79,14 @@ final class TestAppUITests: XCTestCase {
 
     func testLogoutSuccess() throws {
         tapOnButton("LogoutSuccess")
-        tapContinueOnSignInPrompt()  // logout session, the monitor handled the login one
+        tapContinueOnSignInPrompt()  // logout session, tapOnButton handled the login one
         expectEmptyAccessToken()
         expectEmptyClaims()
         expectEmptyError()
     }
 
     func testLogoutNotAuthenticatedState() throws {
-        tapOnButton("LogoutNotAuthenticatedState", tapOnApp: false)
+        tapOnButton("LogoutNotAuthenticatedState", opensSignInPrompt: false)
         expectEmptyAccessToken()
         expectEmptyClaims()
         expectEmptyError()
@@ -114,22 +105,24 @@ final class TestAppUITests: XCTestCase {
     }
 
     func testCheckAuthenticatedWithoutAuthenticatedState() throws {
-        tapOnButton("CheckAuthenticatedWithoutAuthenticatedState", tapOnApp: false)
+        tapOnButton("CheckAuthenticatedWithoutAuthenticatedState", opensSignInPrompt: false)
         expectEmptyError()
         expectIsAuthenticatedFalse()
     }
 
     // MARK: - HELPER FUNCTIONS
 
-    private func tapOnButton(_ buttonName: String, tapOnApp: Bool = true) {
+    /// Taps the button. When `opensSignInPrompt` is `true`, the button starts a web authentication session, so this
+    /// also waits for the system sign-in prompt and taps "Continue" on it.
+    private func tapOnButton(_ buttonName: String, opensSignInPrompt: Bool = true) {
         app.buttons[buttonName].tap()
-        if tapOnApp {
-            app.tap()
+        if opensSignInPrompt {
+            tapContinueOnSignInPrompt()
         }
     }
 
-    /// Taps "Continue" on the system "Wants to Use ... to Sign In" prompt that every web authentication session
-    /// (login and logout alike) shows.
+    /// Waits for and taps "Continue" on the system "Wants to Use ... to Sign In" prompt that every web authentication
+    /// session (login, step-up and logout alike) shows.
     private func tapContinueOnSignInPrompt(timeout: TimeInterval = 10) {
         let continueButton = XCUIApplication(
             bundleIdentifier: "com.apple.springboard"
@@ -190,21 +183,33 @@ final class TestAppUITests: XCTestCase {
         expectFor(text: "true", labelId: "IsAuthenticated")
     }
 
+    /// Waits until the label is exposed by the app. Labels with an empty text are not in the accessibility tree, and
+    /// the whole app is hidden while a web authentication session is presented, so this returns once the flow has
+    /// finished and the label has been set.
+    private func waitForLabel(_ labelId: String, timeout: TimeInterval = 20) -> XCUIElement? {
+        let label = app.staticTexts[labelId]
+        guard label.waitForExistence(timeout: timeout) else {
+            XCTFail("The \"\(labelId)\" label did not appear within \(timeout) seconds")
+            return nil
+        }
+        return label
+    }
+
     private func expectFor(regex: String, labelId: String) {
-        let predicate = NSPredicate(format: "SELF MATCHES %@", regex)
-        let label = app.staticTexts[labelId].label
+        guard let label = waitForLabel(labelId) else { return }
+        let predicate = NSPredicate(format: "label MATCHES %@", regex)
         expectation(for: predicate, evaluatedWith: label)
         waitForExpectations(timeout: 5)
     }
 
     private func expectFor(text: String, labelId: String, not: Bool = false) {
+        guard let label = waitForLabel(labelId) else { return }
         var predicate: NSPredicate
         if not {
-            predicate = NSPredicate(format: "NOT SELF == %@", text)
+            predicate = NSPredicate(format: "NOT label == %@", text)
         } else {
-            predicate = NSPredicate(format: "SELF == %@", text)
+            predicate = NSPredicate(format: "label == %@", text)
         }
-        let label = app.staticTexts[labelId].label
         expectation(for: predicate, evaluatedWith: label)
         waitForExpectations(timeout: 5)
     }
